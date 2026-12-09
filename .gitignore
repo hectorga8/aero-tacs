@@ -1,0 +1,37 @@
+# Dependencias
+node_modules/
+
+# Entorno y secretos (nunca subir .env reales)
+.env
+.env.local
+.env.*.local
+
+# Builds y artefactos generados
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Modelos 3D pesados y archivos de Blender (los .glb finales van a S3, no a Git)
+models/*.blend
+models/*.blend1
+models/*_raw.glb
+models/*.glb
+
+# Terraform (estado y cachés locales)
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/*.tfvars
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

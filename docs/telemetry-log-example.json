@@ -1,0 +1,8 @@
+{
+  "aircraft_id": 1,
+  "base_id": 1,
+  "max_g_force": 6.5,
+  "max_engine_temp": 820.0,
+  "flight_hours": 1.75,
+  "landings": 2
+}
