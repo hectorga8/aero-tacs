@@ -125,10 +125,10 @@ Con eso salen de forma natural estas 6 piezas, comunes a los 4 aviones:
 | `avionics_nose` | Morro / aviónica | Horas de vuelo |
 
 Y **una pieza opcional** para darle personalidad a cada avión:
-* Eurofighter → `canards` (los planos delanteros)
-* EF-18 → `vertical_stabilizers` (las dos derivas)
-* Harrier → `nozzles` (toberas orientables)
-* F-5 → ninguna
+* Si el avión tiene planos delanteros (canards) → `canards`
+* Si tiene dos derivas verticales → `vertical_stabilizers`
+* Si tiene toberas orientables (V/STOL) → `nozzles`
+* Si ninguna se separa fácilmente → no añades ninguna (6 piezas)
 
 ### Por qué no más
 * Cada pieza extra = una fila más en la BD, una malla más que separar en Blender, un color más que probar, un caso más que testear.
@@ -149,12 +149,14 @@ Muchos modelos 3D gratuitos de aviones en vuelo traen el **tren recogido** (esco
 ### Dónde buscar
 * **Sketchfab** (filtra por *Downloadable* y por licencia **CC-BY** o CC0). Formato de descarga: glTF/GLB.
 * Otras: Poly Pizza, CGTrader (sección gratuita), etc.
-* Busca: "Eurofighter Typhoon", "F-18 Hornet", "AV-8B Harrier", "F-5 Tiger/Freedom Fighter".
+* **Tu flota es ficticia**: no busques aviones concretos. Busca cazas en general ("fighter jet", "F-16", "Eurofighter", "F-18", "Gripen", "Harrier"…) y **elige los 4 que mejor modelo tengan** (licencia, texturas, tren visible, pocas piezas). Después defines la flota con ellos.
+* Antes de abrir Blender, pásale cada candidato al asistente: lo evalúa con el protocolo de viabilidad del `CLAUDE.md` (§9.1).
 * **Apunta siempre** autor, enlace y licencia en `CREDITS.md`. Con CC-BY es obligatorio dar atribución.
 
 ### Cómo elegir un buen modelo
 * Que sea **solo el avión** (sin hangar, piloto, escenario).
-* **Pocos polígonos**: ideal menos de 100.000 triángulos (si tiene más, lo reduces).
+* **Ya texturizado** (materiales PBR). Es imprescindible: tú no vas a texturizar ni a hacer *bake*.
+* **Polígonos razonables**: hasta ~200.000 triángulos va bien en escritorio. Lo que más pesa en la web son las **texturas**, no los triángulos.
 * Que ya venga con **partes separadas** (alas, morro, tren) es una ventaja enorme, aunque los nombres estén mal.
 * Que el archivo pese poco (< 10 MB tras exportar).
 
@@ -164,7 +166,7 @@ Muchos modelos 3D gratuitos de aviones en vuelo traen el **tren recogido** (esco
 3. **Separar piezas**: en Modo Edición (`Tab`), selecciona las caras de un ala (con `L` seleccionas por "isla" conectada) y pulsa `P → Selection`. Repite para las demás.
 4. **Renombrar** cada objeto en el panel *Outliner* (doble clic) con los nombres exactos de la tabla (`left_wing`, `engines`…). **Nombre exacto, minúsculas, sin espacios.**
 5. **Aplicar transformaciones**: selecciona todo → `Ctrl+A → All Transforms`.
-6. **Un material por pieza**: comprueba que cada pieza tiene su propio material (si dos comparten, al colorear una se colorean las dos).
+6. **No toques materiales ni texturas**: al separar piezas se conservan solos. (Corrección respecto a una versión anterior de esta guía: no hace falta un material por pieza, porque el código de la web clona el material de cada malla al cargar el modelo.)
 7. **Exportar**: `File → Export → glTF 2.0`, formato **glTF Binary (.glb)**, activando compresión Draco. Comprueba que pesa menos de 10 MB.
 8. **Probar** el `.glb` en el visor de tu app o en https://gltf-viewer.donmccurdy.com para ver los nombres de los nodos.
 
