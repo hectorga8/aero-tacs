@@ -6,15 +6,16 @@
   "type": "module",
   "packageManager": "pnpm@11.1.2",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch --env-file-if-exists=../.env src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:seed": "tsx prisma/seed.ts"
+    "prisma:generate": "node --env-file-if-exists=../.env ./node_modules/prisma/build/index.js generate",
+    "prisma:migrate": "node --env-file-if-exists=../.env ./node_modules/prisma/build/index.js migrate dev",
+    "prisma:seed": "tsx --env-file-if-exists=../.env prisma/seed.ts",
+    "prisma:studio": "node --env-file-if-exists=../.env ./node_modules/prisma/build/index.js studio"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",
