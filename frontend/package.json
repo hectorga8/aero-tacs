@@ -4,6 +4,7 @@
   "private": true,
   "description": "Frontend React + Three.js para AERO-TACS",
   "type": "module",
+  "packageManager": "pnpm@11.1.2",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

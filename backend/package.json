@@ -4,6 +4,7 @@
   "private": true,
   "description": "Backend API para AERO-TACS (Tactical Fleet & Telemetry Diagnostic System)",
   "type": "module",
+  "packageManager": "pnpm@11.1.2",
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
