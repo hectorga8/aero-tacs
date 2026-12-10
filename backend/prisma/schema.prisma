@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PILOT
+  MECHANIC
+}
+
+enum AircraftStatus {
+  OPERATIONAL
+  MAINTENANCE
+  GROUNDED
+}
+
+model User {
+  id                 Int                 @id @default(autoincrement())
+  serviceNumber      String              @unique @map("service_number")
+  fullName           String              @map("full_name")
+  passwordHash       String              @map("password_hash")
+  role               Role
+  unit               String?
+  createdAt          DateTime            @default(now()) @map("created_at")
+
+  missions           MissionLog[]
+  maintenanceActions MaintenanceAction[]
+
+  @@map("users")
+}
+
+model AirBase {
+  id        Int          @id @default(autoincrement())
+  name      String
+  icaoCode  String       @unique @map("icao_code")
+  latitude  Float
+  longitude Float
+
+  aircrafts Aircraft[]
+  missions  MissionLog[]
+
+  @@map("air_bases")
+}
+
+model Aircraft {
+  id               Int                 @id @default(autoincrement())
+  tailNumber       String              @unique @map("tail_number")
+  modelName        String              @map("model_name")
+  unit             String
+  homeBaseId       Int                 @map("home_base_id")
+  modelFile        String              @map("model_file")
+  totalFlightHours Decimal             @default(0) @map("total_flight_hours") @db.Decimal(10, 2)
+  status           AircraftStatus      @default(OPERATIONAL)
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  homeBase         AirBase             @relation(fields: [homeBaseId], references: [id])
+  components       AircraftComponent[]
+  missions         MissionLog[]
+
+  @@index([homeBaseId])
+  @@map("aircrafts")
+}
+
+model FatigueProfile {
+  id             Int                 @id @default(autoincrement())
+  componentType  String              @unique @map("component_type")
+  k              Float
+  wG             Float               @map("w_g")
+  wTemp          Float               @map("w_temp")
+  wBase          Float               @map("w_base")
+  mG             Float               @map("m_g")
+  pTemp          Float               @map("p_temp")
+  driverLandings Boolean             @default(false) @map("driver_landings")
+
+  components     AircraftComponent[]
+
+  @@map("fatigue_profiles")
+}
+
+model AircraftComponent {
+  id                 Int                 @id @default(autoincrement())
+  aircraftId         Int                 @map("aircraft_id")
+  profileId          Int                 @map("profile_id")
+  meshNodeName       String              @map("mesh_node_name")
+  componentName      String              @map("component_name")
+  fatiguePercentage  Decimal             @default(0) @map("fatigue_percentage") @db.Decimal(5, 2)
+  lastInspectionDate DateTime?           @map("last_inspection_date")
+
+  aircraft           Aircraft            @relation(fields: [aircraftId], references: [id], onDelete: Cascade)
+  profile            FatigueProfile      @relation(fields: [profileId], references: [id])
+  fatigueEvents      FatigueEvent[]
+  maintenanceActions MaintenanceAction[]
+
+  @@unique([aircraftId, meshNodeName])
+  @@index([aircraftId])
+  @@index([profileId])
+  @@map("aircraft_components")
+}
+
+model MissionLog {
+  id                   Int            @id @default(autoincrement())
+  aircraftId           Int            @map("aircraft_id")
+  pilotId              Int            @map("pilot_id")
+  baseId               Int            @map("base_id")
+  maxGForce            Decimal        @map("max_g_force") @db.Decimal(4, 2)
+  maxEngineTemp        Decimal        @map("max_engine_temp") @db.Decimal(6, 2)
+  flightHours          Decimal        @map("flight_hours") @db.Decimal(5, 2)
+  landings             Int            @default(1)
+  weatherSeverityIndex Decimal        @default(1.0) @map("weather_severity_index") @db.Decimal(4, 2)
+  weatherAvailable     Boolean        @map("weather_available")
+  weatherSnapshot      Json?          @map("weather_snapshot")
+  missionDate          DateTime       @default(now()) @map("mission_date")
+
+  aircraft             Aircraft       @relation(fields: [aircraftId], references: [id])
+  pilot                User           @relation(fields: [pilotId], references: [id])
+  base                 AirBase        @relation(fields: [baseId], references: [id])
+  fatigueEvents        FatigueEvent[]
+
+  @@index([aircraftId])
+  @@index([pilotId])
+  @@index([baseId])
+  @@map("mission_logs")
+}
+
+model FatigueEvent {
+  id           Int               @id @default(autoincrement())
+  missionId    Int               @map("mission_id")
+  componentId  Int               @map("component_id")
+  delta        Decimal           @db.Decimal(6, 3)
+  fatigueAfter Decimal           @map("fatigue_after") @db.Decimal(5, 2)
+  createdAt    DateTime          @default(now()) @map("created_at")
+
+  mission      MissionLog        @relation(fields: [missionId], references: [id])
+  component    AircraftComponent @relation(fields: [componentId], references: [id])
+
+  @@index([missionId])
+  @@index([componentId])
+  @@map("fatigue_events")
+}
+
+model MaintenanceAction {
+  id            Int               @id @default(autoincrement())
+  componentId   Int               @map("component_id")
+  mechanicId    Int               @map("mechanic_id")
+  fatigueBefore Decimal           @map("fatigue_before") @db.Decimal(5, 2)
+  notes         String?           @db.Text
+  performedAt   DateTime          @default(now()) @map("performed_at")
+
+  component     AircraftComponent @relation(fields: [componentId], references: [id])
+  mechanic      User              @relation(fields: [mechanicId], references: [id])
+
+  @@index([componentId])
+  @@index([mechanicId])
+  @@map("maintenance_actions")
+}
