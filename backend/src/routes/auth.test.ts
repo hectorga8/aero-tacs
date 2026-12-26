@@ -8,6 +8,7 @@ import { createApp } from '../app.js';
 import { AUTH_COOKIE_NAME } from '../config/cookie.js';
 import { createAuthenticate, requireRole } from '../middlewares/auth.js';
 import { errorHandler } from '../middlewares/errorHandler.js';
+import type { AircraftRepository } from '../repositories/aircraftRepository.js';
 import type { UserRecord, UserRepository } from '../repositories/userRepository.js';
 import { createAuthService } from '../services/auth.service.js';
 
@@ -53,6 +54,14 @@ beforeAll(async () => {
 
 function buildTestApp(maxAttempts = 50) {
   const userRepository = new InMemoryUserRepository(testUsers);
+  const aircraftRepository: AircraftRepository = {
+    async listVisible() {
+      return [];
+    },
+    async findDiagnostics() {
+      return null;
+    },
+  };
   return createApp({
     env: {
       NODE_ENV: 'test',
@@ -60,6 +69,7 @@ function buildTestApp(maxAttempts = 50) {
       JWT_EXPIRES_IN: '8h',
     },
     userRepository,
+    aircraftRepository,
     loginRateLimit: {
       windowMs: 60_000,
       max: maxAttempts,

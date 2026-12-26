@@ -3,13 +3,17 @@ import express, { type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import type { Env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import type { AircraftRepository } from './repositories/aircraftRepository.js';
 import type { UserRepository } from './repositories/userRepository.js';
+import { createAircraftRouter } from './routes/aircraft.routes.js';
 import { createAuthRouter, type LoginRateLimitOptions } from './routes/auth.routes.js';
+import { createAircraftService } from './services/aircraft.service.js';
 import { createAuthService } from './services/auth.service.js';
 
 export interface AppDependencies {
   env: Pick<Env, 'NODE_ENV' | 'JWT_SECRET' | 'JWT_EXPIRES_IN'>;
   userRepository: UserRepository;
+  aircraftRepository: AircraftRepository;
   loginRateLimit?: LoginRateLimitOptions;
 }
 
@@ -24,6 +28,10 @@ export function createApp(deps: AppDependencies): Express {
     userRepository: deps.userRepository,
     jwtSecret: deps.env.JWT_SECRET,
     jwtExpiresIn: deps.env.JWT_EXPIRES_IN,
+  });
+
+  const aircraftService = createAircraftService({
+    aircraftRepository: deps.aircraftRepository,
   });
 
   app.use(helmet());
@@ -42,6 +50,14 @@ export function createApp(deps: AppDependencies): Express {
       ...(deps.loginRateLimit !== undefined
         ? { loginRateLimit: deps.loginRateLimit }
         : {}),
+    })
+  );
+
+  app.use(
+    '/api/v1/aircraft',
+    createAircraftRouter({
+      authService,
+      aircraftService,
     })
   );
 
