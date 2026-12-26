@@ -1,7 +1,7 @@
 import AppShell from './components/layout/AppShell';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import AircraftDashboardPage from './pages/AircraftDashboardPage';
 import LoginPage from './pages/LoginPage';
-import ViewerTestPage from './pages/ViewerTestPage';
 
 function AppContent() {
   const { status } = useAuth();
@@ -20,7 +20,7 @@ function AppContent() {
 
   return (
     <AppShell>
-      <ViewerTestPage />
+      <AircraftDashboardPage />
     </AppShell>
   );
 }
