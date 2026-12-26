@@ -3,17 +3,26 @@ import express, { type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import type { Env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import type { AirBaseRepository } from './repositories/airBaseRepository.js';
 import type { AircraftRepository } from './repositories/aircraftRepository.js';
+import type { MissionRepository } from './repositories/missionRepository.js';
 import type { UserRepository } from './repositories/userRepository.js';
+import { createAirBaseRouter } from './routes/airBase.routes.js';
 import { createAircraftRouter } from './routes/aircraft.routes.js';
 import { createAuthRouter, type LoginRateLimitOptions } from './routes/auth.routes.js';
+import { createMissionRouter } from './routes/mission.routes.js';
 import { createAircraftService } from './services/aircraft.service.js';
 import { createAuthService } from './services/auth.service.js';
+import { createMissionService } from './services/mission.service.js';
+import type { WeatherService } from './services/weather.service.js';
 
 export interface AppDependencies {
   env: Pick<Env, 'NODE_ENV' | 'JWT_SECRET' | 'JWT_EXPIRES_IN'>;
   userRepository: UserRepository;
   aircraftRepository: AircraftRepository;
+  airBaseRepository: AirBaseRepository;
+  missionRepository: MissionRepository;
+  weatherService: WeatherService;
   loginRateLimit?: LoginRateLimitOptions;
 }
 
@@ -32,6 +41,12 @@ export function createApp(deps: AppDependencies): Express {
 
   const aircraftService = createAircraftService({
     aircraftRepository: deps.aircraftRepository,
+  });
+
+  const missionService = createMissionService({
+    missionRepository: deps.missionRepository,
+    airBaseRepository: deps.airBaseRepository,
+    weatherService: deps.weatherService,
   });
 
   app.use(helmet());
@@ -58,6 +73,23 @@ export function createApp(deps: AppDependencies): Express {
     createAircraftRouter({
       authService,
       aircraftService,
+    })
+  );
+
+  app.use(
+    '/api/v1/air-bases',
+    createAirBaseRouter({
+      authService,
+      airBaseRepository: deps.airBaseRepository,
+      weatherService: deps.weatherService,
+    })
+  );
+
+  app.use(
+    '/api/v1/missions',
+    createMissionRouter({
+      authService,
+      missionService,
     })
   );
 

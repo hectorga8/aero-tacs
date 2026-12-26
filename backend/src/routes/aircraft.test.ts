@@ -2,13 +2,16 @@ import bcrypt from 'bcrypt';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
+import type { AirBaseRepository } from '../repositories/airBaseRepository.js';
 import type {
   AircraftDiagnosticsRecord,
   AircraftRepository,
   AircraftSummaryRecord,
   AircraftVisibilityActor,
 } from '../repositories/aircraftRepository.js';
+import type { MissionRepository } from '../repositories/missionRepository.js';
 import type { UserRecord, UserRepository } from '../repositories/userRepository.js';
+import { createWeatherService } from '../services/weather.service.js';
 
 const TEST_SECRET = 'test-jwt-secret-with-at-least-32-chars';
 
@@ -186,6 +189,23 @@ beforeAll(async () => {
 });
 
 function buildTestApp() {
+  const airBaseRepository: AirBaseRepository = {
+    async listAll() {
+      return [];
+    },
+    async findById() {
+      return null;
+    },
+  };
+  const missionRepository: MissionRepository = {
+    async findAircraftMeta() {
+      return null;
+    },
+    async registerMission() {
+      throw new Error('No implementado en este stub');
+    },
+  };
+
   return createApp({
     env: {
       NODE_ENV: 'test',
@@ -194,6 +214,9 @@ function buildTestApp() {
     },
     userRepository: new InMemoryUserRepository(testUsers),
     aircraftRepository: new InMemoryAircraftRepository(testAircraft),
+    airBaseRepository,
+    missionRepository,
+    weatherService: createWeatherService({ apiKey: '' }),
   });
 }
 

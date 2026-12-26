@@ -8,9 +8,12 @@ import { createApp } from '../app.js';
 import { AUTH_COOKIE_NAME } from '../config/cookie.js';
 import { createAuthenticate, requireRole } from '../middlewares/auth.js';
 import { errorHandler } from '../middlewares/errorHandler.js';
+import type { AirBaseRepository } from '../repositories/airBaseRepository.js';
 import type { AircraftRepository } from '../repositories/aircraftRepository.js';
+import type { MissionRepository } from '../repositories/missionRepository.js';
 import type { UserRecord, UserRepository } from '../repositories/userRepository.js';
 import { createAuthService } from '../services/auth.service.js';
+import { createWeatherService } from '../services/weather.service.js';
 
 const TEST_SECRET = 'test-jwt-secret-with-at-least-32-chars';
 
@@ -62,6 +65,22 @@ function buildTestApp(maxAttempts = 50) {
       return null;
     },
   };
+  const airBaseRepository: AirBaseRepository = {
+    async listAll() {
+      return [];
+    },
+    async findById() {
+      return null;
+    },
+  };
+  const missionRepository: MissionRepository = {
+    async findAircraftMeta() {
+      return null;
+    },
+    async registerMission() {
+      throw new Error('No implementado en este stub');
+    },
+  };
   return createApp({
     env: {
       NODE_ENV: 'test',
@@ -70,6 +89,9 @@ function buildTestApp(maxAttempts = 50) {
     },
     userRepository,
     aircraftRepository,
+    airBaseRepository,
+    missionRepository,
+    weatherService: createWeatherService({ apiKey: '' }),
     loginRateLimit: {
       windowMs: 60_000,
       max: maxAttempts,
