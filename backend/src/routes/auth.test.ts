@@ -284,9 +284,18 @@ describe('Auth routes (/api/v1/auth)', () => {
     expect(okRes.body).toEqual({ ok: true });
   });
 
-  it('bloquea con 429 TOO_MANY_REQUESTS al superar el límite de intentos en /login', async () => {
+  it('bloquea con 429 TOO_MANY_REQUESTS tras 3 intentos fallidos, sin contar los logins correctos', async () => {
     const app = buildTestApp(3);
 
+    // Varios logins correctos seguidos no consumen el límite gracias a skipSuccessfulRequests: true
+    for (let i = 0; i < 5; i += 1) {
+      const okAttempt = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ service_number: 'PLT-001', password: 'pilot-pass-123' });
+      expect(okAttempt.status).toBe(200);
+    }
+
+    // 3 intentos fallidos seguidos sí agotan el límite
     for (let i = 0; i < 3; i += 1) {
       const attempt = await request(app)
         .post('/api/v1/auth/login')

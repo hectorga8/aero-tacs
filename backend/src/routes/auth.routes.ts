@@ -35,6 +35,7 @@ export function createAuthRouter(deps: AuthRouterDeps): Router {
   const loginLimiter = rateLimit({
     windowMs: rateLimitConfig.windowMs,
     limit: rateLimitConfig.max,
+    skipSuccessfulRequests: true,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     handler: (_req, res) => {
