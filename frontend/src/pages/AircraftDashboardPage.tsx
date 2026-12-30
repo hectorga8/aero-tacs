@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listAircraft } from '../api/aircraft';
 import { ApiError } from '../api/client';
+import MissionForm from '../components/missions/MissionForm';
 import { useAuth } from '../context/AuthContext';
 import { useDiagnostics } from '../hooks/useDiagnostics';
 import { diagnosticsToFatigueMap } from '../lib/diagnostics';
@@ -57,7 +58,7 @@ function modelStatusText(status: ModelStatus): string {
 }
 
 export default function AircraftDashboardPage() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
 
   const [fleet, setFleet] = useState<AircraftListItem[]>([]);
   const [fleetStatus, setFleetStatus] = useState<'loading' | 'ready' | 'error'>(
@@ -302,6 +303,15 @@ export default function AircraftDashboardPage() {
                 </div>
               </dl>
             </section>
+
+            {user?.role === 'PILOT' && (
+              <MissionForm
+                aircraftId={diagnostics.aircraft.id}
+                defaultBaseId={diagnostics.aircraft.home_base.id}
+                isGrounded={diagnostics.aircraft.status === 'GROUNDED'}
+                onSuccess={refresh}
+              />
+            )}
 
             <section className="mt-6">
               <h2 className="text-sm font-medium text-slate-200">
