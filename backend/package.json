@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
+    "test:integration": "node --env-file-if-exists=../.env ./scripts/with-test-db.mjs ./node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts",
+    "db:test:migrate": "node --env-file-if-exists=../.env ./scripts/with-test-db.mjs ./node_modules/prisma/build/index.js migrate deploy",
     "prisma:generate": "node --env-file-if-exists=../.env ./node_modules/prisma/build/index.js generate",
     "prisma:migrate": "node --env-file-if-exists=../.env ./node_modules/prisma/build/index.js migrate dev",
     "prisma:seed": "tsx --env-file-if-exists=../.env prisma/seed.ts",
