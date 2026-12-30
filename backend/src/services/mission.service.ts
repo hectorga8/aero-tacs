@@ -95,17 +95,25 @@ export function createMissionService(deps: MissionServiceDeps): MissionService {
         longitude: base.longitude,
       });
 
-      // 5. Función pura que calcula deltas y nuevo estado a partir de los perfiles de BD.
+      // 5. Función pura que calcula el cambio real de fatiga (fatigue_after - fatigue_before)
+      // a partir de los perfiles de BD y determina el nuevo estado de la aeronave.
       const computeEffects: ComputeEffectsFn = (components) => {
         const effects = components.map((component) => {
-          const delta = computeDelta(component.profile, {
+          const theoreticalDelta = computeDelta(component.profile, {
             maxG: input.max_g_force,
             maxEngineTemp: input.max_engine_temp,
             flightHours: input.flight_hours,
             landings: input.landings,
             weatherFactor: weather.severity,
           });
-          const fatigueAfter = applyDelta(component.fatiguePercentage, delta);
+          const fatigueAfter = applyDelta(
+            component.fatiguePercentage,
+            theoreticalDelta
+          );
+          const delta =
+            Math.round(
+              (fatigueAfter - component.fatiguePercentage + Number.EPSILON) * 100
+            ) / 100;
 
           return {
             componentId: component.id,

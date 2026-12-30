@@ -434,13 +434,12 @@ describe('Air-bases & telemetry routes', () => {
     ).toBe(false);
   });
 
-  it('calcula deltas exactos del ala (1.572) y del tren (1.8) con clima 1.0', async () => {
+  it('calcula el cambio real de fatiga del ala (1.57) y del tren (1.8) con clima 1.0', async () => {
     const app = buildTestApp();
     const pilot = await loginAs(app, 'PLT-001', 'pilot-pass-123');
 
     // Ala con G=8, 800 °C, 1.5 h, clima 1.0:
-    // stress = 0.80*(8/5)^3 + 0.05*(800/600)^1 + 0.15 = 3.2768 + 0.06667 + 0.15 = 3.49347
-    // delta = 0.30 * 1.5 * 3.49347 * 1.0 = 1.57206 -> ~1.572
+    // delta teórico = 1.57206 -> applyDelta(0, 1.57206) = 1.57 -> delta real = 1.57
     const wingRes = await pilot.post('/api/v1/missions/telemetry').send({
       aircraft_id: 1,
       base_id: 1,
@@ -453,11 +452,15 @@ describe('Air-bases & telemetry routes', () => {
     const wingDelta = wingRes.body.deltas.find(
       (d: { mesh_node_name: string }) => d.mesh_node_name === 'left_wing'
     );
-    expect(wingDelta.delta).toBeCloseTo(1.572, 3);
+    expect(wingDelta.delta).toBeCloseTo(1.57, 2);
+    expect(wingDelta.fatigue_after).toBeCloseTo(0 + wingDelta.delta, 2);
+
+    const gearBefore = wingRes.body.deltas.find(
+      (d: { mesh_node_name: string }) => d.mesh_node_name === 'landing_gear'
+    ).fatigue_after;
 
     // Tren con G=5, 600 °C, 3 aterrizajes, clima 1.0:
-    // stress = 0.30*(5/5)^1.5 + 0 + 0.70 = 1.0
-    // delta = 0.60 * 3 * 1.0 * 1.0 = 1.8
+    // delta teórico = 1.8 -> delta real = 1.8
     const gearRes = await pilot.post('/api/v1/missions/telemetry').send({
       aircraft_id: 1,
       base_id: 1,
@@ -470,7 +473,8 @@ describe('Air-bases & telemetry routes', () => {
     const gearDelta = gearRes.body.deltas.find(
       (d: { mesh_node_name: string }) => d.mesh_node_name === 'landing_gear'
     );
-    expect(gearDelta.delta).toBeCloseTo(1.8, 3);
+    expect(gearDelta.delta).toBeCloseTo(1.8, 2);
+    expect(gearDelta.fatigue_after).toBeCloseTo(gearBefore + gearDelta.delta, 2);
   });
 
   it('multiplica los deltas por el factor clima 1.25', async () => {
@@ -503,9 +507,69 @@ describe('Air-bases & telemetry routes', () => {
     const wingDelta = res.body.deltas.find(
       (d: { mesh_node_name: string }) => d.mesh_node_name === 'left_wing'
     );
-    // 1.57206 * 1.25 = 1.965075
-    expect(wingDelta.delta).toBeCloseTo(1.965, 3);
+    // 1.57206 * 1.25 = 1.965075 -> applyDelta(0, 1.965075) = 1.97 -> delta real = 1.97
+    expect(wingDelta.delta).toBeCloseTo(1.97, 2);
     expect(res.body.mission.weather_severity_index).toBe(1.25);
+  });
+
+  it('guarda el delta real al alcanzar el tope del 100 % (99->100 da delta 1 y 100->100 da 0)', async () => {
+    const fleet: StoredAircraftState[] = [
+      {
+        id: 1,
+        tailNumber: 'FLT-001',
+        unit: '1.er Escuadrón',
+        status: 'OPERATIONAL',
+        totalFlightHours: 20,
+        components: [
+          {
+            id: 101,
+            meshNodeName: 'left_wing',
+            fatiguePercentage: 99,
+            profile: WING_PROFILE,
+          },
+          {
+            id: 102,
+            meshNodeName: 'landing_gear',
+            fatiguePercentage: 100,
+            profile: LANDING_GEAR_PROFILE,
+          },
+        ],
+      },
+    ];
+
+    const app = buildTestApp({ fleet });
+    const pilot = await loginAs(app, 'PLT-001', 'pilot-pass-123');
+
+    // Con G=12, 1200°C, 12h el delta teórico del ala supera 40, pero de 99 a 100 el cambio real es 1.00.
+    // La pieza ya al 100 % tiene cambio real 0.
+    const res = await pilot.post('/api/v1/missions/telemetry').send({
+      aircraft_id: 1,
+      base_id: 1,
+      max_g_force: 12,
+      max_engine_temp: 1200,
+      flight_hours: 12,
+      landings: 10,
+    });
+
+    expect(res.status).toBe(201);
+    const wingDelta = res.body.deltas.find(
+      (d: { mesh_node_name: string }) => d.mesh_node_name === 'left_wing'
+    );
+    const gearDelta = res.body.deltas.find(
+      (d: { mesh_node_name: string }) => d.mesh_node_name === 'landing_gear'
+    );
+
+    expect(wingDelta.delta).toBe(1);
+    expect(wingDelta.fatigue_after).toBe(100);
+    expect(Math.abs(wingDelta.fatigue_after - (99 + wingDelta.delta))).toBeLessThanOrEqual(
+      0.01
+    );
+
+    expect(gearDelta.delta).toBe(0);
+    expect(gearDelta.fatigue_after).toBe(100);
+    expect(Math.abs(gearDelta.fatigue_after - (100 + gearDelta.delta))).toBeLessThanOrEqual(
+      0.01
+    );
   });
 
   it('cambia estado a MAINTENANCE (>=75) y GROUNDED (>=90) sin superar 100 %', async () => {
