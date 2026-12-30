@@ -10,6 +10,7 @@ import { createAuthenticate, requireRole } from '../middlewares/auth.js';
 import { errorHandler } from '../middlewares/errorHandler.js';
 import type { AirBaseRepository } from '../repositories/airBaseRepository.js';
 import type { AircraftRepository } from '../repositories/aircraftRepository.js';
+import type { ComponentRepository } from '../repositories/componentRepository.js';
 import type { MissionRepository } from '../repositories/missionRepository.js';
 import type { UserRecord, UserRepository } from '../repositories/userRepository.js';
 import { createAuthService } from '../services/auth.service.js';
@@ -81,6 +82,11 @@ function buildTestApp(maxAttempts = 50) {
       throw new Error('No implementado en este stub');
     },
   };
+  const componentRepository: ComponentRepository = {
+    async repairComponent() {
+      throw new Error('No implementado en este stub');
+    },
+  };
   return createApp({
     env: {
       NODE_ENV: 'test',
@@ -91,6 +97,7 @@ function buildTestApp(maxAttempts = 50) {
     aircraftRepository,
     airBaseRepository,
     missionRepository,
+    componentRepository,
     weatherService: createWeatherService({ apiKey: '' }),
     loginRateLimit: {
       windowMs: 60_000,

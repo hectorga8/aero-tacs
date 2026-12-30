@@ -14,6 +14,7 @@ import type {
   AircraftSummaryRecord,
   AircraftVisibilityActor,
 } from '../repositories/aircraftRepository.js';
+import type { ComponentRepository } from '../repositories/componentRepository.js';
 import type {
   AircraftTelemetryMeta,
   LockedComponentWithProfile,
@@ -259,6 +260,12 @@ function buildTestApp(options?: {
     },
   };
 
+  const componentRepository: ComponentRepository = {
+    async repairComponent() {
+      throw new Error('No implementado en este stub');
+    },
+  };
+
   return createApp({
     env: {
       NODE_ENV: 'test',
@@ -269,6 +276,7 @@ function buildTestApp(options?: {
     aircraftRepository,
     airBaseRepository: new InMemoryAirBaseRepository(TEST_BASES),
     missionRepository: new InMemoryMissionRepository(fleet),
+    componentRepository,
     weatherService,
   });
 }

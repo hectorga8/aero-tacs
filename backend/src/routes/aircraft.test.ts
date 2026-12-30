@@ -9,6 +9,7 @@ import type {
   AircraftSummaryRecord,
   AircraftVisibilityActor,
 } from '../repositories/aircraftRepository.js';
+import type { ComponentRepository } from '../repositories/componentRepository.js';
 import type { MissionRepository } from '../repositories/missionRepository.js';
 import type { UserRecord, UserRepository } from '../repositories/userRepository.js';
 import { createWeatherService } from '../services/weather.service.js';
@@ -205,6 +206,11 @@ function buildTestApp() {
       throw new Error('No implementado en este stub');
     },
   };
+  const componentRepository: ComponentRepository = {
+    async repairComponent() {
+      throw new Error('No implementado en este stub');
+    },
+  };
 
   return createApp({
     env: {
@@ -216,6 +222,7 @@ function buildTestApp() {
     aircraftRepository: new InMemoryAircraftRepository(testAircraft),
     airBaseRepository,
     missionRepository,
+    componentRepository,
     weatherService: createWeatherService({ apiKey: '' }),
   });
 }

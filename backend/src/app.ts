@@ -5,14 +5,17 @@ import type { Env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import type { AirBaseRepository } from './repositories/airBaseRepository.js';
 import type { AircraftRepository } from './repositories/aircraftRepository.js';
+import type { ComponentRepository } from './repositories/componentRepository.js';
 import type { MissionRepository } from './repositories/missionRepository.js';
 import type { UserRepository } from './repositories/userRepository.js';
 import { createAirBaseRouter } from './routes/airBase.routes.js';
 import { createAircraftRouter } from './routes/aircraft.routes.js';
 import { createAuthRouter, type LoginRateLimitOptions } from './routes/auth.routes.js';
+import { createComponentRouter } from './routes/component.routes.js';
 import { createMissionRouter } from './routes/mission.routes.js';
 import { createAircraftService } from './services/aircraft.service.js';
 import { createAuthService } from './services/auth.service.js';
+import { createComponentService } from './services/component.service.js';
 import { createMissionService } from './services/mission.service.js';
 import type { WeatherService } from './services/weather.service.js';
 
@@ -22,6 +25,7 @@ export interface AppDependencies {
   aircraftRepository: AircraftRepository;
   airBaseRepository: AirBaseRepository;
   missionRepository: MissionRepository;
+  componentRepository: ComponentRepository;
   weatherService: WeatherService;
   loginRateLimit?: LoginRateLimitOptions;
 }
@@ -47,6 +51,10 @@ export function createApp(deps: AppDependencies): Express {
     missionRepository: deps.missionRepository,
     airBaseRepository: deps.airBaseRepository,
     weatherService: deps.weatherService,
+  });
+
+  const componentService = createComponentService({
+    componentRepository: deps.componentRepository,
   });
 
   app.use(helmet());
@@ -90,6 +98,14 @@ export function createApp(deps: AppDependencies): Express {
     createMissionRouter({
       authService,
       missionService,
+    })
+  );
+
+  app.use(
+    '/api/v1/components',
+    createComponentRouter({
+      authService,
+      componentService,
     })
   );
 
