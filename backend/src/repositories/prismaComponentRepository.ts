@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { AppError } from '../errors/AppError.js';
 import { prisma } from '../lib/prisma.js';
 import type {
@@ -15,10 +15,13 @@ interface LockedComponentRow {
 }
 
 export class PrismaComponentRepository implements ComponentRepository {
+  constructor(private readonly db: PrismaClient = prisma) {}
+
   async repairComponent(
     params: RepairComponentParams
   ): Promise<RepairComponentResult> {
-    return prisma.$transaction(async (tx) => {
+    return this.db.$transaction(
+      async (tx) => {
       // a) Bloqueamos todas las piezas de la aeronave propietaria de la pieza objetivo.
       const lockedRows = await tx.$queryRaw<LockedComponentRow[]>`
         SELECT
@@ -110,6 +113,8 @@ export class PrismaComponentRepository implements ComponentRepository {
           performedAt: action.performedAt,
         },
       };
-    });
+    },
+    { maxWait: 5000, timeout: 10000 }
+  );
   }
 }

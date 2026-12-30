@@ -1,3 +1,4 @@
+import type { PrismaClient } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import type {
   AirBaseListItemRecord,
@@ -6,8 +7,10 @@ import type {
 } from './airBaseRepository.js';
 
 export class PrismaAirBaseRepository implements AirBaseRepository {
+  constructor(private readonly db: PrismaClient = prisma) {}
+
   async listAll(): Promise<AirBaseListItemRecord[]> {
-    return prisma.airBase.findMany({
+    return this.db.airBase.findMany({
       orderBy: { id: 'asc' },
       select: {
         id: true,
@@ -18,7 +21,7 @@ export class PrismaAirBaseRepository implements AirBaseRepository {
   }
 
   async findById(id: number): Promise<AirBaseRecord | null> {
-    return prisma.airBase.findUnique({
+    return this.db.airBase.findUnique({
       where: { id },
       select: {
         id: true,

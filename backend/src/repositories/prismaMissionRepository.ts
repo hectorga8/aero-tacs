@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { AppError } from '../errors/AppError.js';
 import { prisma } from '../lib/prisma.js';
 import type {
@@ -22,11 +22,11 @@ interface LockedComponentRow {
   driver_landings: boolean;
 }
 
-// TODO: Añadir test de concurrencia contra una PostgreSQL real en la CI para verificar
-// que dos telemetrías simultáneas sobre la misma aeronave serializan con SELECT ... FOR UPDATE.
 export class PrismaMissionRepository implements MissionRepository {
+  constructor(private readonly db: PrismaClient = prisma) {}
+
   async findAircraftMeta(aircraftId: number): Promise<AircraftTelemetryMeta | null> {
-    return prisma.aircraft.findUnique({
+    return this.db.aircraft.findUnique({
       where: { id: aircraftId },
       select: {
         id: true,
@@ -39,7 +39,8 @@ export class PrismaMissionRepository implements MissionRepository {
   async registerMission(
     params: RegisterMissionParams
   ): Promise<RegisterMissionResult> {
-    return prisma.$transaction(async (tx) => {
+    return this.db.$transaction(
+      async (tx) => {
       // a) Bloqueamos las filas de componentes de esta aeronave con FOR UPDATE.
       const lockedRows = await tx.$queryRaw<LockedComponentRow[]>`
         SELECT
@@ -179,6 +180,8 @@ export class PrismaMissionRepository implements MissionRepository {
           totalFlightHours: updatedAircraft.totalFlightHours.toNumber(),
         },
       };
-    });
+    },
+    { maxWait: 5000, timeout: 10000 }
+  );
   }
 }
