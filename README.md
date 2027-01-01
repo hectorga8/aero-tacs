@@ -24,6 +24,25 @@ Aplicación web full-stack para registrar telemetría de misión de una flota de
    docker compose up -d
    ```
 
+## Ejecutar con Docker
+
+Para arrancar toda la aplicación en contenedores de producción (PostgreSQL + Backend + Caddy en `http://localhost`):
+
+1. Copiar la plantilla de variables de entorno:
+   ```bash
+   cp .env.example .env
+   ```
+2. Rellenar los valores necesarios en `.env` (como `JWT_SECRET`, `SEED_PILOT_PASSWORD`, `SEED_MECHANIC_PASSWORD`, `POSTGRES_*` y `SITE_ADDRESS=:80`).
+3. Construir y levantar los tres servicios:
+   ```bash
+   docker compose -f docker-compose.prod.yml up -d --build
+   ```
+4. Ejecutar el *seed* **una sola vez** para cargar los datos iniciales:
+   ```bash
+   docker compose -f docker-compose.prod.yml run --rm backend node dist-seed/seed.js
+   ```
+5. Abrir **`http://localhost`** en el navegador.
+
 ## Documentación del proyecto
 
 * [CLAUDE.md](./CLAUDE.md) — Contexto maestro, arquitectura, modelo de datos y reglas del proyecto.
