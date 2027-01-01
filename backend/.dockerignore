@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+node_modules
+dist
+dist-seed
+coverage
+*.log
+src/**/*.test.ts
