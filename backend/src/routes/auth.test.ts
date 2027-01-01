@@ -56,7 +56,7 @@ beforeAll(async () => {
   ];
 });
 
-function buildTestApp(maxAttempts = 50) {
+function buildTestApp(maxAttempts = 50, trustProxy = false) {
   const userRepository = new InMemoryUserRepository(testUsers);
   const aircraftRepository: AircraftRepository = {
     async listVisible() {
@@ -92,6 +92,7 @@ function buildTestApp(maxAttempts = 50) {
       NODE_ENV: 'test',
       JWT_SECRET: TEST_SECRET,
       JWT_EXPIRES_IN: '8h',
+      TRUST_PROXY: trustProxy,
     },
     userRepository,
     aircraftRepository,
@@ -338,5 +339,30 @@ describe('Auth routes (/api/v1/auth)', () => {
 
     expect(blocked.status).toBe(429);
     expect(blocked.body.error.code).toBe('TOO_MANY_REQUESTS');
+  });
+
+  it('distingue IPs distintas mediante X-Forwarded-For cuando TRUST_PROXY está activado', async () => {
+    const app = buildTestApp(3, true);
+
+    for (let i = 0; i < 3; i += 1) {
+      const attempt = await request(app)
+        .post('/api/v1/auth/login')
+        .set('X-Forwarded-For', '203.0.113.10')
+        .send({ service_number: 'PLT-001', password: 'wrong-password' });
+      expect(attempt.status).toBe(401);
+    }
+
+    const blockedFirstIp = await request(app)
+      .post('/api/v1/auth/login')
+      .set('X-Forwarded-For', '203.0.113.10')
+      .send({ service_number: 'PLT-001', password: 'pilot-pass-123' });
+    expect(blockedFirstIp.status).toBe(429);
+
+    // Otra IP detrás del proxy mantiene su propio contador y puede iniciar sesión
+    const secondIp = await request(app)
+      .post('/api/v1/auth/login')
+      .set('X-Forwarded-For', '203.0.113.20')
+      .send({ service_number: 'PLT-001', password: 'pilot-pass-123' });
+    expect(secondIp.status).toBe(200);
   });
 });

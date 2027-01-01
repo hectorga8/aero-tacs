@@ -20,7 +20,9 @@ import { createMissionService } from './services/mission.service.js';
 import type { WeatherService } from './services/weather.service.js';
 
 export interface AppDependencies {
-  env: Pick<Env, 'NODE_ENV' | 'JWT_SECRET' | 'JWT_EXPIRES_IN'>;
+  env: Pick<Env, 'NODE_ENV' | 'JWT_SECRET' | 'JWT_EXPIRES_IN'> & {
+    TRUST_PROXY?: boolean;
+  };
   userRepository: UserRepository;
   aircraftRepository: AircraftRepository;
   airBaseRepository: AirBaseRepository;
@@ -36,6 +38,10 @@ export interface AppDependencies {
  */
 export function createApp(deps: AppDependencies): Express {
   const app = express();
+
+  if (deps.env.TRUST_PROXY) {
+    app.set('trust proxy', 1);
+  }
 
   const authService = createAuthService({
     userRepository: deps.userRepository,

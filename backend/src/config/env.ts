@@ -7,6 +7,11 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(16, 'JWT_SECRET debe tener al menos 16 caracteres'),
   JWT_EXPIRES_IN: z.string().default('8h'),
   COOKIE_DOMAIN: z.string().default('localhost'),
+  TRUST_PROXY: z
+    .enum(['true', 'false', '1', '0'])
+    .optional()
+    .default('false')
+    .transform((value) => value === 'true' || value === '1'),
   OPENWEATHER_API_KEY: z.string().optional().default(''),
   MODEL_BASE_URL: z.string().optional().default('/models/'),
 });
